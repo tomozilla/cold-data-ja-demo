@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>保管コスト棚卸し</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <!-- supabase-js をCDNから読み込み（バージョン固定） -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>保管コスト棚卸し（サンプル）</h1>
+      <p class="sub">サポート窓口のデータが、どこに・どれだけ・いくらで置かれているかを見て、古いチケットを月ごとにファイルへ移します。</p>
+      <div id="who" hidden><span id="who-text"></span> <button id="logout" class="link">ログアウト</button></div>
+    </header>
+
+    <section id="login" class="card">
+      <h2>ログイン</h2>
+      <form id="login-form">
+        <label>メールアドレス <input id="email" type="email" autocomplete="username" required></label>
+        <label>パスワード <input id="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">ログイン</button>
+      </form>
+      <p class="hint">デモ用のスタッフユーザー専用です。このページは公開用キー（publishable key）で動き、誰が何をできるかはデータベースのRLSポリシーと関数のチェックで決まります。</p>
+    </section>
+
+    <section id="board" hidden>
+      <div class="card">
+        <h2>1. どこに、どれだけ</h2>
+        <p class="hint" id="inv-hint"></p>
+        <div id="inventory"></div>
+      </div>
+      <div class="card">
+        <h2>2. アーカイブ候補（クローズ済みチケット）</h2>
+        <p class="hint" id="cand-hint"></p>
+        <ol id="progress" class="progress" hidden></ol>
+        <div id="candidates"></div>
+      </div>
+      <div class="card">
+        <h2>3. アーカイブ済み</h2>
+        <div class="toolbar">
+          <label class="inline">チケット番号 <input id="find-id" type="number" min="1" placeholder="例: 120"></label>
+          <button id="cleanup" class="secondary">期限切れのファイルを削除</button>
+        </div>
+        <div id="archives"></div>
+        <pre id="found" hidden></pre>
+      </div>
+    </section>
+
+    <div id="status" role="status" aria-live="polite"></div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

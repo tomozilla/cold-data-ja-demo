@@ -1,0 +1,19 @@
+-- デモを片付ける。
+-- 1) 先に cold-archive と ticket-files のファイルを Storage API か
+--    ダッシュボード（Storage -> バケット -> すべて選択 -> Delete）で消す。storage.objects を SQL で delete すると
+--    断られる（"Direct deletion from storage tables is not allowed"）。
+-- 2) このファイルを実行する。
+-- 3) 空になったバケット2つをダッシュボードで消し、デモユーザーを Authentication -> Users で消す。
+drop function if exists public.cold_inventory();
+drop function if exists public.cold_archivable_months(integer);
+drop function if exists public.cold_delete_archived(date, integer, text, text, integer);
+drop function if exists public.cold_mark_files_deleted(bigint);
+drop function if exists public.cold_staff_names();
+drop table if exists public.cold_labels;
+drop table if exists public.cold_archives;
+drop table if exists public.support_tickets;
+drop policy if exists "cold buckets: staff read" on storage.objects;
+drop policy if exists "cold buckets: staff upload" on storage.objects;
+drop policy if exists "cold buckets: staff delete" on storage.objects;
+drop policy if exists "ticket files: staff overwrite" on storage.objects;
+drop schema if exists cold_private cascade;

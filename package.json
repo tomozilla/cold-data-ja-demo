@@ -1,0 +1,9 @@
+{
+  "name": "cold-data-demo",
+  "private": true,
+  "type": "module",
+  "description": "Move old rows from Postgres into monthly JSON files in Supabase Storage, verify, delete, and find them again (sample)",
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  }
+}
