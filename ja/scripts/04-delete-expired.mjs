@@ -1,5 +1,5 @@
 // delete_after の日付を過ぎたアーカイブファイルを消す。Storage のファイルは Storage API で
-// 消す必要がある（storage.objects を SQL で delete すると、ファイルが取り残される）。
+// 消す必要がある（storage.objects を SQL で delete しようとすると断られる）。
 // 使い方: node scripts/04-delete-expired.mjs [--dry-run]
 import { signIn } from './lib.mjs';
 

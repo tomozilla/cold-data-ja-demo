@@ -175,6 +175,10 @@ begin
   where status = 'closed'
     and created_at >= p_month and created_at < p_month + interval '1 month';
   get diagnostics deleted = row_count;
+  -- A row that arrived between the count above and this delete is not in the file: undo everything (the exception rolls back the delete and the index row).
+  if deleted <> p_row_count then
+    raise exception 'row count changed during the delete: % deleted, % in the file. Export again.', deleted, p_row_count;
+  end if;
   return deleted;
 end;
 $$;

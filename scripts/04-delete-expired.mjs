@@ -1,5 +1,5 @@
 // Delete archive files whose delete_after date has passed. Storage files must be removed
-// through the Storage API (a SQL delete on storage.objects would orphan the file).
+// through the Storage API (a SQL delete on storage.objects is refused).
 // Usage: node scripts/04-delete-expired.mjs [--dry-run]
 import { signIn } from './lib.mjs';
 

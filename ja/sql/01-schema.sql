@@ -175,6 +175,10 @@ begin
   where status = 'closed'
     and created_at >= p_month and created_at < p_month + interval '1 month';
   get diagnostics deleted = row_count;
+  -- 上の数え直しとこの削除のあいだに増えた行は、ファイルに入っていない。全部取り消す（例外で、削除も索引の行も元に戻る）。
+  if deleted <> p_row_count then
+    raise exception 'row count changed during the delete: % deleted, % in the file. Export again.', deleted, p_row_count;
+  end if;
   return deleted;
 end;
 $$;

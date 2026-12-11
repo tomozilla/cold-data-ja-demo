@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A small learning demo for **moving old rows out of a Supabase (Postgres) database into monthly JSON files in Supabase Storage**: measure what is big, export one month of closed support tickets, check the file (row count and SHA-256), delete the rows only if nothing changed in between, find a ticket in the file later, and delete the file when its keep-until date has passed. Plus a tiny **"storage cost inventory"** web app: sizes of every table and bucket, labels (hot / warm / cold, keep until), archivable months, one-click archive, search in an archive, and cleanup of expired files.
+A small learning demo for **moving old rows out of a Supabase (Postgres) database into monthly JSON files in Supabase Storage**: measure what is big, export one month of closed support tickets, check the file (row count and SHA-256), delete the rows only if nothing changed in between, find a ticket in the file later, and delete the file when its keep-until date has passed. Plus a tiny **"storage cost inventory"** web app: sizes of every table and bucket, labels (used often / sometimes / to delete, delete after), archivable months, one-click archive, search in an archive, and cleanup of expired files.
 
 > **A personal learning project.** Not an official tool of any company. Plan conditions and prices change; everything here was checked on 2026-12-11.
 
@@ -36,8 +36,8 @@ Page/UI texts and code comments are English. Japanese copies (Japanese comments 
 
 ## Prerequisites
 
-- A Supabase project. Everything here works on every plan; at this size (about 60 MB of database, about 15 MB of files) nothing goes past what the plans include (see Cost). I ran it on a Pro project.
-- Node.js 20+ (`npm install` installs `@supabase/supabase-js` 2.120.0).
+- A Supabase project. It should work on every plan, but I only ran it on Pro; at this size (about 60 MB of database, about 15 MB of files) nothing goes past what the plans include (see Cost).
+- Node.js 22+ (`npm install` installs `@supabase/supabase-js` 2.120.0, which declares `node >=22`; I ran it on v24.20.0).
 - Two demo users created in **Authentication -> Users -> Add user -> Create new user** ("Auto confirm user" on): `demo-cold-staff@example.com` and `demo-cold-agent@example.com`. Keep the passwords to yourself.
 
 ## Steps (how-to)
@@ -60,9 +60,9 @@ Page/UI texts and code comments are English. Japanese copies (Japanese comments 
 2. `cp app/config.example.js app/config.js`, fill in the URL and the publishable key.
 3. `cd app && python3 -m http.server 8730 --bind 127.0.0.1`, open `http://127.0.0.1:8730/` and sign in as the staff demo user.
 
-What it does: lists every table in `public` and every bucket with its size and the price per month if it were over the included amount (files under 1 MB are folded into "N more"), saves a label per item (hot / warm / cold, keep until), shows the closed months older than 6 months, archives one month with the same steps as the script, finds a ticket in an archive, and deletes expired archive files. A user who is not staff sees their email, a sign-out button and a message, and nothing else.
+What it does: lists every table in `public` and every bucket with its size and the price per month if it were over the included amount (items under 1 MB are folded into "N more"), saves a label per item (used often / sometimes / to delete, delete after), shows the closed months older than 6 months, archives one month with the same steps as the script, finds a ticket in an archive, and deletes expired archive files. A user who is not staff sees their email, a sign-out button and a message, and nothing else.
 
-Verified on 2026-12-11 on a Pro project from a clean copy: labels saved and kept after reload; one month archived; a ticket found in an archive; expired files deleted; the non-staff view; two tabs archiving the same month at the same time (one is refused and removes only its own file; one file remains, its hash matches the index).
+Verified on 2026-12-11 on a Pro project from a clean copy: labels saved and kept after reload; one month archived; a ticket found in an archive; expired files deleted; the non-staff view; two tabs archiving the same month at the same time (one is refused and removes only its own file; one file remains, its hash matches the index). The check after the delete in `cold_delete_archived()` (`deleted <> p_row_count`) was tested separately on a local Postgres 17 in Docker with stand-ins for the roles, `auth.uid()` and `storage.objects`, not on the hosted project: a wrong count is refused; a ticket committed between the recount and the delete makes the call fail with `row count changed during the delete: 51 deleted, 50 in the file`, and the rows and the index row are rolled back; the normal path deletes and records the month.
 
 ## Cost
 
@@ -76,20 +76,21 @@ Prices from the Supabase pricing page and docs on 2026-12-11; check them again b
 
 - Measured in my run: about 60 MB of database (53 MB after `VACUUM FULL`), 12 MB of attachments and a few MB of archive files, a few tens of MB of egress for the checks and searches. All of it inside the included amounts, so no extra charge.
 - Calculated (not measured): per GB, the database disk costs about 6 times as much as Storage ($0.125 vs $0.0213). The difference only matters once you are past the included amounts.
-- The disk grows by itself at 90% use (by 50%), at most 4 times in 24 hours, and does not shrink. Archiving keeps the disk from growing; it does not lower the bill right away.
+- The disk grows by itself at 90% use (by 50%), at most 4 times in 24 hours, and does not shrink. With the Spend Cap on, the disk stops at 8 GB; disk overage is only billed with the cap off. Archiving keeps the disk from growing; it does not lower the bill right away.
 - The app makes no polling calls. Opening it makes a few data API calls; an archive run downloads the month once for the check; a search downloads one archive file.
 - The project I used was a Pro project on Micro compute ($0.01344/hour as shown in the dashboard) for a few hours.
 
 ## Security notes
 
 - The scripts and the page use the **publishable key** and a signed-in demo user. Who can read or delete is decided only by the RLS policies and the checks inside the functions in `01-schema.sql`. Never use a `service_role` / secret key here.
-- `cold_delete_archived()` is `SECURITY DEFINER`: it refuses non-staff, re-counts the rows, checks that the file exists in `cold-archive` and that the path is inside the month's folder, and only then deletes. It cannot prove that the file content is right: the script/page checks the SHA-256 before calling it.
+- `cold_delete_archived()` is `SECURITY DEFINER`: it refuses non-staff, re-counts the rows, checks that the file exists in `cold-archive` and that the path is inside the month's folder, and only then deletes. After the delete it compares the number of deleted rows with the file again and raises (rolling back the delete and the index row) if they differ. It cannot prove that the file content is right: the script/page checks the SHA-256 before calling it.
 - Both buckets are **private**. A user without access gets "Object not found" for a download, not "permission denied", so you cannot tell from the message whether a file exists.
 - Deleting files with SQL (`delete from storage.objects`) is refused; delete files through the Storage API or the dashboard.
 - `VACUUM FULL` locks the table for reads and writes while it runs.
 
 ## Not verified
 
+- A same-count swap: one ticket of the month removed and another added between the export and the delete. The function compares counts, not row ids.
 - Restoring an archived month back into the table (only search in the file was tried).
 - Large tables (millions of rows, GBs): the time for export, check, delete and vacuum; `pg_repack` instead of `VACUUM FULL`.
 - What happens to the bill after a disk grew by itself (I did not let the disk grow).
