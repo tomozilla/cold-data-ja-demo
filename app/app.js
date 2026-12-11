@@ -230,7 +230,7 @@ $('cleanup').addEventListener('click', async () => {
     .lt('delete_after', today).is('files_deleted_at', null).order('month');
   if (error) return status(T.error(error.message), true);
   if (!due.length) return status(T.noneDue);
-  if (!confirm(T.confirmCleanup(due.map((a) => `${a.path}（${a.delete_after}）`).join('\n')))) return;
+  if (!confirm(T.confirmCleanup(due.map((a) => `${a.path} (${a.delete_after})`).join('\n')))) return;
   setBusy(true);
   try {
     for (const a of due) {
